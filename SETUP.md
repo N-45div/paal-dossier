@@ -34,14 +34,15 @@ sudo apt update && sudo apt install -y git curl build-essential python3.12-venv 
 curl -fsSL https://get.docker.com | sudo sh && sudo usermod -aG docker $USER
 # PowerShell: wsl --shutdown, then reopen Ubuntu; check: docker run --rm hello-world
 curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash   # reopen shell
-nvm install 22 && npm install -g @openai/codex
+nvm install 22 && npm install -g @openai/codex   # only for Codex seats (runs 1-5); run 6 used none
 curl -fsSL https://claude.ai/install.sh | bash
 ```
 
 ## 3. Sign the coding agents in
 
 ```bash
-claude            # /login -> Anthropic Console account (bills the API credits)
+claude            # /login -> the Claude account that pays for the seats (run 6: one Claude Pro subscription)
+# Codex seats only (runs 1-5; run 6 used none):
 read -rs K && printf %s "$K" | codex login --with-api-key; unset K   # paste the OpenAI key
 ```
 
@@ -71,7 +72,7 @@ band-desktop &     # blank window? WEBKIT_DISABLE_DMABUF_RENDERER=1 band-desktop
 ```
 
 Setup wizard: sign in (if no browser opens, **Copy link** and paste it into a Windows
-browser); turn on **Claude Code** and **Codex**; turn **off** the Express starter team; turn
+browser); turn on **Claude Code** (and **Codex** only if you use Codex seats); turn **off** the Express starter team; turn
 on **Run Band in the background**. Then `band doctor` must show every check `[ok]`.
 
 **Settings -> Runtime**
@@ -139,6 +140,10 @@ practice room only, first check `@handle` round trips (for example ask `@lead` t
 | Claude Opus 5.5 | 4.00 | 20.00 | 0.20 |
 | Claude Sonnet 5.5 | 2.00 | 10.00 | 0.10 |
 | Claude Haiku 5.5 | 0.10 | 0.50 | (prompts over 100K tokens: 0.50 / 2.50) |
+
+Run 6 spent no API credit. Every seat ran on one Claude Pro subscription, and the prices above
+are what the same tokens would cost on the API: $56.15 for run 6 (FACTORY.md, "Measured cost
+and time"). On a subscription, the limit to plan for is the 5-hour usage window, not credit.
 
 Rehearse on Haiku. Run one Dossier stage-1 practice on the judged-run models and read
 **Analytics -> Usage & Cost** for the real cost, then make sure the credit left covers four

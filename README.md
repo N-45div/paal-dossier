@@ -20,9 +20,24 @@ line under `stage-1/` to `stage-4/` came out of the room log in `room.json`.
 `stage-N/` folder claims its own stage. The dispatch went out at 05:07 UTC and stage 4
 froze at 17:30 UTC. That was about 5 hours of seat work; for the rest of the time, every
 seat waited for the Claude Pro usage window to reset. Model spend for all four stages was
-**$56.15 at Anthropic list prices**: 601 M tokens, 97% of them cache reads, measured from the
+**$56.15 at Anthropic list prices**: 601 M tokens, 98.5% of them cache reads, measured from the
 seats' own session logs. The run itself was paid for by one Claude Pro subscription. The table in
-[FACTORY.md](FACTORY.md#measured-cost-and-time) breaks this down by stage.
+[FACTORY.md](FACTORY.md#measured-cost-and-time) breaks this down by stage: $9.72, $14.83,
+$18.00 and $13.67.
+
+**Delivery time:**
+- The band's last text message is 17:30:40 UTC on 21 November.
+- Read mechanically, though, the room runs to 23 November 14:08 UTC. Two seats recorded "no
+  reply needed" on old messages when Band Desktop reconnected so that the room could be
+  downloaded. They sent no text and made no commits.
+
+**Bad work it caught:**
+- The Gatekeeper planted 22 defects in scratch copies, one at a time. The suites caught 15
+  straight away.
+- The Prover then wrote tests for the survivors, after which 21 were caught.
+- The one still uncaught is a raised 80-unit budget cap, which no black-box test can reach.
+- There were eight rejections, and four of them changed product behaviour. See
+  [How it catches bad work](FACTORY.md#how-it-catches-bad-work).
 
 **Research economy.** On the kickoff's sample mock web, frozen stage 4 found all 48 of 48
 fields for the six companies with an answer key, at **5.62 Nimble units per correct field**.
@@ -91,6 +106,29 @@ full, including every operator action. It also corrects one line in run 6's log.
   [Ask the memory](#ask-the-memory) below.
 - **The live-web findings are stored there too,** so the next run starts from what the real
   web got wrong.
+
+## Run a stage
+
+Each `stage-N/` folder builds and runs on its own. From the repository root:
+
+```sh
+docker build -t dossier-stage-4 stage-4
+docker run --rm -p 8080:8080 -e PORT=8080 dossier-stage-4
+curl -s http://localhost:8080/health      # {"status": "ok"}
+```
+
+Then open <http://localhost:8080/> for the UI. Research also needs `NIMBLE_API_KEY`; each folder's
+`RUN.md` lists the provider variables. These commands were checked on a fresh clone on 30
+November: the image builds, `/health` answers `{"status": "ok"}`, and `/` answers 200.
+
+Two things in the seats' own `RUN.md` files:
+- `stage-4/RUN.md` was copied forward from stage 3 and still says "stage 3" in its title and
+  first line.
+- In `stage-3/RUN.md` and `stage-4/RUN.md`, the first code block is not closed where it should
+  be.
+
+Their commands use `.`, so they work when run inside the folder they sit in. The frozen folders
+are left as the band wrote them.
 
 ## How to read this repository
 

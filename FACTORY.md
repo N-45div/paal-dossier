@@ -17,10 +17,10 @@ changed, what stopped it, and everything the operator did while it ran.
 
 | | |
 |---|---|
-| Dispatch | One message, 2026-11-21 05:07:20 UTC. No other human message until the final report |
+| Dispatch | One message, 2026-11-21 05:07:20 UTC. No other human message in the room |
 | Stages | 1 to 4 frozen at 05:44, 07:33, 12:43 and 17:30 UTC. The event harness in isolated mode passes all four on the frozen revision `4933316`, from a fresh clone |
 | Time | 12 h 23 m from dispatch to final report, of which 7 h 18 m was waiting for the Claude Pro usage window. About 5 h of work |
-| Model spend | $56.15 at Anthropic list prices (601 M tokens, 97% cache reads); paid for by one Claude Pro subscription |
+| Model spend | $56.15 at Anthropic list prices (601 M tokens, 98.5% of them cache reads); paid for by one Claude Pro subscription |
 | Research economy (sample mock web) | 5.62 Nimble units per correct field on the six sample companies with an answer key (48 of 48 correct). Weaker on harder cases; see [Research economy](#research-economy-measured-on-the-sample-mock-web) |
 
 ## Seats
@@ -83,8 +83,23 @@ dispatch -> @lead reads the stage spec, writes the ledger (every "must" = one id
 3. **Clean-checkout review.** The Gatekeeper builds every handed-off commit from a fresh
    checkout and follows the run instructions literally. Uncommitted files, broken run
    instructions and nested repositories therefore fail before they reach `main`.
-4. **Planted defects.** The Gatekeeper plants defects in a scratch copy to check that the tests
-   catch them. In stage 4 it planted three, and the tests caught all three.
+4. **Planted defects.** The Gatekeeper plants one defect at a time in a scratch copy to check
+   that the tests catch it. When a defect survives, the Prover writes a test that catches it.
+   Counts are from the Gatekeeper's messages in `room.json`:
+
+   | Where (UTC) | Planted | Caught at first | Caught after the Prover's new tests |
+   |---|---|---|---|
+   | Stage 1, unit suite (05:17) | 7 | 7 | 7 |
+   | Stage 1, acceptance suite (05:36, 05:51; Prover 05:55) | 3 reported (the survivors) | 0 | 2 |
+   | Stage 2 (07:10, 07:12, 07:23, 07:31) | 9, plus 1 judged equivalent and dropped | 5 | 9 |
+   | Stage 3 | none ("did not plant defects", 07:39) | | |
+   | Stage 4 (16:40, 17:27) | 3 | 3 | 3 |
+
+   The one defect still uncaught is a raised 80-unit build cap. The sample builds spend about 52
+   units at most, so no black-box test can push a build over the cap. The Gatekeeper accepted
+   that as a documented limit. In stage 2 the Gatekeeper held FINAL ACCEPT from 07:10 to 07:31,
+   until the new tests caught a stale UI overwrite, a reversed URL tie-break, a deduplication on
+   the wrong key and a reversed value tie-break, each of which had passed the full suite.
 5. **Diff review.** The Gatekeeper rejects logic that branches on a check's inputs, weakened
    tests, changes to frozen folders, and credentials.
 6. **Isolated final check.** Each stage ends with the event check in isolated mode, which
@@ -171,8 +186,9 @@ Nothing below posted in the room. It is listed because it ran while the band wor
     re-deliver 28 messages the Gatekeeper had not settled, and that re-delivery is what woke
     the band. A restart by itself does not start a turn for a seat with nothing unsettled;
     run 7 below ran into that.
-  - [`setup/billing-guard.sh`](setup/billing-guard.sh) waited out three usage limits (06:01,
-    07:47, 12:56) and restarted each seat after the reset.
+  - [`setup/billing-guard.sh`](setup/billing-guard.sh) waited out three usage limits and
+    restarted each seat after the reset. The first Pro-limit notice in the room came at 05:59,
+    07:46 and 12:55.
   - A restart resumes a seat's own pending messages and open tasks; it sends nothing to the room.
 - **One operator action on the guard.** At 06:18:47 UTC the operator relaunched the billing
   guard so it would always wait for the subscription instead of falling back to an API key.
@@ -183,20 +199,38 @@ Nothing below posted in the room. It is listed because it ran while the band wor
   - At 13:42 UTC the operator committed a fix to `live-check.sh`.
   - No mandate changed.
 - **Live checks.** After each freeze the operator ran `live-check.sh` against real companies.
-  Its results were written to `band-work/live/`, a folder the seats could read. In stage 4,
-  Builder B listed the folder and read its earlier `runway.com` results (16:23 UTC), and the
-  Lead listed the folder (16:25 UTC). They contain the service's own earlier outputs, not any specification.
+  Its results were written to `band-work/live/`, a folder the seats could read. The Prover
+  listed the folder at 11:48 UTC. In stage 4, Builder B listed it and opened the stage 1, 2 and
+  3 `runway.com` results and the stage 3 `notion.so` result (16:23 UTC). The Lead listed it at
+  16:25 UTC. These files contain the service's own earlier outputs, not any specification.
 - **Leftovers from earlier runs.** The workspace still held earlier runs' folders. In stage 4
   the Gatekeeper used `run5-scratch/` and `run5-checks/` as scratch space for its own checks.
   A `git fetch` by Builder A at 05:19:56 UTC brought in the remote branch
   `backup/builder-b-04129542` from run 4. It appears only in branch listings; no seat checked it
   out or read a file from it.
+  - At 11:48 UTC the Prover listed the earlier runs' worktrees and ran `git log` and
+    `git status` in the run 4 and run 5 Prover worktrees.
+  - A Claude Code memory note from an earlier session
+    (`~/.claude/projects/-home-ndivij-buildathon/memory/dossier-run-rooms.md`) was readable by
+    the seats. It holds the room ids and folder paths of earlier runs, and no specification,
+    test or code. These seats printed it:
+    - the Lead, in its first command (05:07);
+    - Builder A (11:48);
+    - the Gatekeeper (16:19);
+    - the Prover (16:19 and 16:21).
 - **The public repository keeps the earlier runs' tags.** `run1/*` to `run5/*` and that backup
   branch are kept on purpose as evidence for the section below. The judged run is `main`.
 - **After the run.** On 2026-11-23 at 14:08 UTC, Builder A and the Prover each recorded one
   "no reply needed" on an old message when Band Desktop reconnected to download the room. They
   sent no text and made no commits. The last seat text message of the run is 17:30:40 UTC on
-  2026-11-21.
+  2026-11-21. Read mechanically, though, the first-to-last seat message in `room.json` runs to
+  2026-11-23 14:08 UTC because of those two tool calls.
+- **Operator commits.** The last seat commit is the Gatekeeper's merge `759c435` (17:30:32 UTC).
+  Every commit after it is the operator's packaging (README, FACTORY.md, kit files, `room.json`,
+  `dossier-runway.com.json`), not a seat's.
+  - Commit `80cfbd9` (2026-11-30) shows the author "N DIVIJ" with the Gatekeeper's email,
+    because this checkout's Git settings still held a seat's email.
+  - Later operator commits set the author explicitly. No history was rewritten.
 
 ## Memory and live research
 
@@ -282,7 +316,19 @@ Times come from the room's timestamps.
 
   Haiku 5.5 bills a request whose prompt is over 100,000 tokens at its higher rate. 1,682 of the
   2,173 Haiku requests were over that line, so shorter seat contexts are the cheapest saving
-  left.
+  left. 98.5% of the tokens are cache reads: 592.6 M of 601.5 M.
+
+  By stage, with the same script on freeze-to-freeze windows (`--since` / `--until`):
+
+  | Stage | Window (UTC) | List price |
+  |---|---|---|
+  | 1 | 05:07:20 to 05:44 | $9.72 |
+  | 2 | 05:44 to 07:33 | $14.83 |
+  | 3 | 07:33 to 12:43 | $18.00 |
+  | 4 | 12:43 to 17:31 | $13.67 |
+
+  The four windows add up to $56.22, 7 cents more than the whole-run figure. We have not traced
+  the difference; requests at a window edge are the likely cause.
 - **Room volume.** `room.json` holds 7,003 messages:
   - 391 text messages;
   - 3,299 tool calls;
@@ -327,13 +373,20 @@ Read from Git and `room.json`.
 - **The seats address each other directly:** 957 seat-to-seat `@` mentions across 20 seat
   pairs.
 
-  | Seat | Text messages |
-  |---|---|
-  | Lead | 120 |
-  | Gatekeeper | 72 |
-  | Builder A | 69 |
-  | Prover | 67 |
-  | Builder B | 62 |
+  | Seat | Text messages | Tool calls | Non-merge commits on `main` |
+  |---|---|---|---|
+  | Lead | 120 | 346 | 14 |
+  | Gatekeeper | 72 | 636 | 9* |
+  | Builder A | 69 | 707 | 31 |
+  | Prover | 67 | 760 | 42 (two Git identities: `Prover` 20, `prover` 22) |
+  | Builder B | 62 | 850 | 15 (`builder-b` 12, `Builder B` 3) |
+
+  \*Commits are counted by Git identity. The Gatekeeper's nine include:
+  - builder work committed under its identity (credited to the builder in the lines table
+    below);
+  - `e5568ca`, which takes Builder B's fix verbatim;
+  - a RUN.md docs commit;
+  - `9a98131`, which restores a stage-3 test to its frozen revision.
 
 - **The work is spread across seats.** Lines added under `stage-*/` in non-merge commits on
   `main`. Builder B's four commits made under the "Gatekeeper" identity are credited to Builder
@@ -349,8 +402,10 @@ Read from Git and `room.json`.
 
   The Lead's three "Stage N starts as a plain copy of frozen stage N−1" commits add another
   42,536 lines. Those are the folder carry-forward the guide asks for, not new code.
-- **One merger.** Everything reached `main` through the Gatekeeper's 61 merge commits:
-  accepted handoffs, the Prover's suites, and the Lead's seeds and ledgers.
+- **One merger.** Everything the seats made reached `main` through the Gatekeeper:
+  - 61 merge commits (60 on `main`'s first-parent line), carrying accepted handoffs, the
+    Prover's suites, and the Lead's seeds and ledgers;
+  - two direct commits, `e5568ca` and `9a98131`, described above.
 
 ## Design choices and what they cost
 
@@ -401,6 +456,10 @@ specification:
   own log before one becomes the default.
 - **A fresh workspace per run,** so a restarted seat cannot reach earlier runs' folders or live
   results.
+
+Run 7 (not submitted) tried three of these: a sealed suite whose hash is posted before any run,
+no next specification before the freeze, and a fresh workspace. The new problems it ran into
+are in [Run 7](#run-7-not-submitted-what-changed-and-what-stopped-it).
 
 ## Standing it up
 
