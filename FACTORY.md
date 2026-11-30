@@ -9,6 +9,9 @@ different specification and it runs the same way.
 This file describes the factory and the run we submit (run 6). It also reports what that
 run got wrong, what ran outside the room while it worked, and the five earlier runs that
 failed. Every number here comes from the room log, the Git history or a script in `setup/`.
+A seventh run, made after run 6 to try the fixes listed under "What we would build next", is
+not submitted; [Run 7](#run-7-not-submitted-what-changed-and-what-stopped-it) reports what it
+changed, what stopped it, and everything the operator did while it ran.
 
 ## Run 6 at a glance
 
@@ -163,7 +166,11 @@ Nothing below posted in the room. It is listed because it ran while the band wor
     room had been idle for 20 minutes. All but one fell inside a usage-limit pause, where
     nothing could run.
   - The exception was 11:46:25 UTC, which ended a 21-minute stall in stage 3 (11:25:38 to
-    11:46:25) when no seat held a pending message.
+    11:46:25). *Correction (written after run 7):* an earlier version said no seat held a
+    pending message. Band's runtime log shows the opposite: at 11:46:58 the restart made Band
+    re-deliver 28 messages the Gatekeeper had not settled, and that re-delivery is what woke
+    the band. A restart by itself does not start a turn for a seat with nothing unsettled;
+    run 7 below ran into that.
   - [`setup/billing-guard.sh`](setup/billing-guard.sh) waited out three usage limits (06:01,
     07:47, 12:56) and restarted each seat after the reset.
   - A restart resumes a seat's own pending messages and open tasks; it sends nothing to the room.
@@ -473,3 +480,137 @@ Runs 1 to 5 are kept as Git tags `run1/*` to `run5/*` in the result repository.
 - **A billing guard misread a Codex rate limit as a Claude usage limit** and moved the Claude
   seats to the API key needlessly. `setup/billing-guard.sh` now matches only Claude Code's own
   limit messages.
+
+## Run 7 (not submitted): what changed, and what stopped it
+
+After run 6 we ran the factory once more, in a fresh workspace and a new Band room, to try
+the rules under [What we would build next](#what-we-would-build-next). It is not the run we
+submit. It reached the Gatekeeper's final acceptance of stage 4, but could not post the
+freeze, and it took far longer and needed far more operator action than run 6. This section
+reports it in full because it changed how we understand the factory. Times are UTC. The
+sources are run 7's room, its Git history and the operator's own log, which are kept
+locally and are not part of this repository.
+
+### What was different
+
+- **Six seats.** A Scout (claude-haiku-5-5) joined to research the live web and answer the
+  other seats' factual questions with sources. The Lead and Gatekeeper ran on
+  claude-sonnet-5-5, and Builder A, Builder B and the Prover on claude-haiku-5-5, as in run 6.
+- **Sealed tests.** The Prover posted the SHA-256 of each acceptance-suite manifest in the
+  room before any run, and the Gatekeeper ran a suite only when the hash on disk matched.
+- **The next specification only after the freeze.** The Lead opened each next stage only
+  after the freeze commit had been merged.
+- **Durable state.** Each seat stored a one-line checkpoint in Cognee after every room message.
+  Claude Code hooks put the seat's newest checkpoint into a new or compacted session, and asked
+  for one when a turn sent a room message without one. Sessions compacted themselves at
+  150,000 tokens.
+
+### What happened
+
+| | |
+|---|---|
+| Dispatch | 2026-11-27 14:53:25 |
+| Stage 1 frozen | 2026-11-27 20:59 (freeze commit `765cb5f`) |
+| Stage 2 frozen | 2026-11-28 22:14 (`c22ac96`) |
+| Stage 3 frozen | 2026-11-29 10:48 (`7b6097a`, merged as `93c004c`) |
+| Stage 4 | Gatekeeper FINAL ACCEPT on `548e7ab` at 2026-11-30 13:25:01. The Lead wrote freeze commit `2aae03f`, but it was never announced. There is no FROZEN message and no stage 4 report |
+| Stopped | 2026-11-30 13:27:05, when the room reached Band's message cap |
+
+Stage 4 took packages P13 to P17, fixes P16b to P16e, and several Gatekeeper rejections. These
+covered origins on imported fields, spend accounting across a kill and restart, and one
+durable write for a batch and its dossier. Most of the last day went on a restart check that
+gave a wrong result in 3 of 14 Gatekeeper runs. Builder A's P16e now saves a batch and its
+dossier in one durable write.
+
+### Why it took about 70 hours instead of 12
+
+- **Usage windows.** The run used the same Claude Pro subscription as run 6. Six seats used
+  each 5-hour window up in 27 to 170 minutes of work, and every reset meant a wait of up to
+  four hours.
+- **Session size.** Before compaction was turned on (2026-11-28 01:36), sessions grew to
+  285,000 to 451,000 tokens and one window lasted 27 minutes. After it, windows lasted 87 to
+  170 minutes.
+- **Stalls.** Seats ended turns while holding unfinished work, and no message was left to
+  wake them. A restart did not help, because Band re-delivers only unsettled messages.
+  Examples: 2026-11-29 07:23 to 08:44 (the Prover and the Scout), and 09:01 to 09:37 (the
+  Prover).
+
+### What stopped it: the room's message cap
+
+At 13:27:05 on 2026-11-30, two minutes after the Gatekeeper's FINAL ACCEPT, every post to the
+room started failing with `HTTP 403 limit_reached` (`max_messages_per_room_count`, limit
+50,000). Band counts every tool call, tool result and turn event as a room message. In the last
+500 messages before the cap, 72% were tool calls and results, 23% turn events and 6% text. 38
+of those 179 tool calls were Cognee memory writes, mostly the checkpoints our own durable-state
+hook asks for.
+The Lead's freeze message and the stage 4 report could not be posted.
+
+What the operator tried, none of which posted anything in the room or edited it:
+
+- Deleted two unrelated rooms, an old coordination room from 5 October and the toy rehearsal,
+  after backing them up. This did not help, because the cap is per room.
+- Upgraded the Band account to Pro. The room was still capped at 50,000.
+- Asked Band to raise the cap.
+
+### Operator and automation log (run 7)
+
+Nothing here posted in the room, and the operator posted nothing in run 7's room after the
+dispatch.
+
+- **Mandate change during the run.** On 2026-11-27 at 20:32, about six hours after the
+  dispatch, the operator added a generic "Durable state" section to all six mandates (kit
+  `bb2bf76`). It took effect at each seat's next start. It names no track detail. The Scout
+  was restarted at 20:33 so that it would start on it.
+- **Factory-kit changes during the run** (repository [Paal](https://github.com/N-45div/Paal)):
+  - **2026-11-27 and 11-28:** Cognee checkpoint hooks (`e4aef79`, `ff9a864`, `9537440`).
+  - **2026-11-28 01:36:** compaction at 150,000 tokens (`63cd3b6`).
+  - **2026-11-28 06:12:** a billing guard that restarts seats only after the limit has really
+    reset (`41fe458`).
+  - **2026-11-29 08:44:** a *rearm* hook. A new session with no message to answer after 45
+    seconds starts a turn from the seat's own newest checkpoint. Claude Code's `asyncRewake`
+    hook option made this possible.
+  - **2026-11-29 08:47:** an idle restart that skips usage-limit pauses.
+  - **2026-11-29 10:58:** a Stop-hook check that blocks a turn from ending once when the
+    checkpoint says the seat waits on nothing but still has a next step.
+  - **2026-11-29 16:40:** an idle-restart fix. A failed room read had been taken for "no limit
+    error" at 15:47, and all seats were restarted during a pause. No usage was spent.
+- **Restarts by hand.**
+  - **All six seats, 2026-11-28 06:20 to 06:25:** after the billing guard restarted them before
+    the reset. These restarts turned out to be redundant: Band had already re-delivered a
+    pending message at 06:10.
+  - **The Prover (08:44) and the Scout (08:47) on 2026-11-29:** to test the rearm hook. Both
+    resumed their own unfinished work from their checkpoints.
+  - **The Prover, 2026-11-29 22:28** (see the next item).
+  - **The Lead, six times on 2026-11-30 between 16:48 and 20:16:** to test whether the room
+    accepted posts again.
+- **A question to the human, unanswered.** At 22:27 on 2026-11-29 the Prover called Claude
+  Code's ask-the-user tool: "Nothing to ask. Proceeding on RL4.12 as ruled", with the options
+  Continue and Stop. Band posts that to the person and holds the turn. Answering would have
+  been steering, so it was not answered. The operator restarted only the Prover a minute later.
+  Band re-delivered its two unsettled messages, and it continued. The question is still
+  unanswered in the room.
+- **Automation that ran throughout:** the billing guard (waits out each usage limit, then
+  restarts the seats), a context guard, and the idle restart.
+
+### What we learned
+
+- **Budget the room, not only the tokens.** A six-seat run of this length fills a 50,000-message
+  room. The participant guide allows one room per stage (`room-1.json` … `room-4.json`), and
+  that is what the next run will use. Checkpoints should be written when state changes, not
+  after every message.
+- **A restart is not a wake-up.** A seat that settled its last message and stopped while
+  holding work stays idle through any number of restarts. It needs a turn started from its own
+  checkpoint, which is what the rearm hook does.
+- **After a usage reset, restart only seats that are idle.** Restarting every seat in turn also
+  restarted seats that were already working again.
+- **A failed read is not an empty answer.** Automation that cannot read the room must do
+  nothing that minute.
+- **The ask-the-user tool still reaches seats.** Band will not let us disallow it (see above),
+  so the *Question timeout* in Band's runtime settings has to be short, and checked before
+  every run.
+
+### Why run 6 is the one we submit
+
+Run 6 froze and reported all four stages in 12 h 23 m, with fewer operator actions. Run 7's
+stage 4 was accepted but never frozen or reported. Its delivery time was about 70 hours, and
+the operator acted far more often while it ran. Run 7 is not part of this submission.

@@ -41,6 +41,15 @@ It also lists everything that ran outside the room during the run: restarts, the
 guard, and live checks. See [What the factory missed](FACTORY.md#what-the-factory-missed-and-why)
 and [the operator and automation log](FACTORY.md#operator-and-automation-log-run-6).
 
+**Run 7 is not submitted.** After run 6 we ran the factory once more, with a sixth seat and
+stricter sealed tests:
+- The Gatekeeper gave stage 4 its final acceptance, but the band then hit Band's 50,000-message
+  room cap and could not post the freeze.
+- It took about 70 hours and needed far more operator action than run 6.
+
+[FACTORY.md](FACTORY.md#run-7-not-submitted-what-changed-and-what-stopped-it) reports it in
+full, including every operator action. It also corrects one line in run 6's log.
+
 ## Where Nimble is used
 
 - **Nimble is the service's only research provider,** called through WebRouter
