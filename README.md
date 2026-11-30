@@ -42,8 +42,11 @@ $18.00 and $13.67.
 **Research economy.** On the kickoff's sample mock web, frozen stage 4 found all 48 of 48
 fields for the six companies with an answer key, at **5.62 Nimble units per correct field**.
 The units come from the mock's own priced call log, and the service's self-reported spend
-matched it to the unit. Those six companies have no traps; on harder cases the service does
-worse. See [FACTORY.md](FACTORY.md#research-economy-measured-on-the-sample-mock-web).
+matched it to the unit. As a comparison, a research-only strategy (one Nimble research run per
+company) gets 4 of those 48 fields for 150 units, which is **37.50 units per correct field**.
+That comparison is ours, made with `setup/economy-baseline.py`, not the organisers' benchmark.
+Those six companies have no traps; on harder cases the service does worse. See
+[FACTORY.md](FACTORY.md#research-economy-measured-on-the-sample-mock-web).
 
 **What it got wrong.** FACTORY.md has a section on what the band missed, and why. In short:
 - A ruling wrongly waived browser-rendered page text, so four sample companies return a stale

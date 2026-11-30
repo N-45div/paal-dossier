@@ -364,6 +364,22 @@ stage 4 (`4933316`):
 - **The service's own count is exact.** Its `spent_units` matched the mock's call log to the
   unit for every company.
 - **Measured after the run by the operator,** not by the band.
+- **Against a research-only comparator:**
+  - Spending one Nimble research run per company (25 units) gets 4 of the same 48 fields: 150
+    units, 37.50 units per correct field. The service gets 5.62, about 6.7 times less per correct
+    field.
+  - Two of the six companies get no research answer at all, and the other four get one field
+    each.
+  - [`setup/economy-baseline.py`](setup/economy-baseline.py) computes this. It reads the mock's
+    canned research answers from the corpus and compares them with `economy_score.py`'s own rule.
+  - This is our comparator, not the organisers' fixed-strategy benchmark. It is generous to the
+    research-only strategy, because it skips the excerpt check.
+- **Units per call type.** Across the six companies, the research runs cost 150 of the 270 units
+  (56%), the searches 30 and the page extracts 90. Almost every correct field comes from the
+  searches and extracts.
+- **Economy-tagged companies.** The two companies tagged `economy` that have an answer key
+  (`halvorsen-robotics.test`, `corvid-security.test`) cost 93 units for 16 of 16 fields: 5.81
+  units per correct field.
 
 ### Teamwork evidence
 
@@ -467,8 +483,8 @@ are in [Run 7](#run-7-not-submitted-what-changed-and-what-stopped-it).
 - [`DISPATCH.md`](DISPATCH.md): the single message that starts a run.
 - `setup/create-seats.sh claude`: creates the five seats as run 6 used them.
 - `setup/prepare-result-repo.sh`: creates the result repository with one worktree per seat.
-- `setup/spend.py`, `setup/economy-check.sh` and `setup/live-check.sh`: reproduce the numbers
-  above.
+- `setup/spend.py`, `setup/economy-check.sh`, `setup/economy-baseline.py` and
+  `setup/live-check.sh`: reproduce the numbers above.
 
 ## What we tried that failed
 
